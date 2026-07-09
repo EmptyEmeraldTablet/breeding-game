@@ -7,3 +7,10 @@ npm-debug.log*
 .opencode
 .pi
 logs/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
