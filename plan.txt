@@ -1,0 +1,90 @@
+游戏喵喵的结合中有一个非常复杂且有意思的猫繁育系统，所有猫具有各种属性且能够通过繁殖来概率遗传给后代。
+
+
+游戏有5个主要可直接遗传属性，自然生成以及后续培育的猫的五个属性点数之和小于等于35，且可直接遗传的属性的值小于等于7
+
+已知游戏的过程可以简化为如下：（此处不考虑各种变异的复杂效果，这些部分可以后面进行设计）
+1.在游戏中，每天都会自然生成1-2只流浪猫可以收养。生成的流浪猫的5个基本属性具有一定的随机性，这里设定生成规则S
+2.游戏中，每天晚上都有概率发生交配以及当天晚上生产新的小猫的过程，且小猫在出生后向后推算24h后即可参与下一轮繁殖。这里设定繁殖概率P
+3.每只猫每天需要消耗一单位食物
+4.猫培养到5岁（5天）之后可以送出并兑换相应的钱币或者家具
+5.钱可以用来购买食物或者家具
+6.家具有两种主要属性：1.增加吸引度点数 2.增加舒适度点数
+7.吸引度点数会影响生成规则S，吸引度越高，越容易生成具有较高属性的流浪猫（在小概率情况下能够生成属性中含有7的猫）
+8.舒适度点数能够影响繁殖概率P
+9.存在近亲繁殖的惩罚机制，谱系中反复近亲繁殖会给予子代猫包括寿命减少以及随机的属性下降效果。近亲繁殖分为轻度，中度，重度三个等级。
+10.游戏中的属性的数值分为两部分，举例如下：例如有子代猫属性A的值达到7，但是由于近期繁殖的随机属性下降刚好作用于属性A，B ,C（这里仅举例，作用数量以及效果强度都有更为详细的规则），因此属性A的真实值是7-2 = 5。但是参与繁殖时仍然以7概率传递给下一代。
+
+如果被简化后游戏的核心目标被设定为，培育出5个属性全为7的猫（遗传上属性为7，实际属性为7）
+
+同时对于原有游戏一些问题，我有以下要求：
+玩家可以指定特定的两只猫进行繁殖操作（实际是否繁殖以及具体遗传的效果的机制基本遵循）
+
+
+对于游戏形式，简化版本旨在提炼其核心，而不是复原游戏。
+不需要一个完整的实体系统去展示培育猫的过程以及猫的交互。可以将每一只猫以及整个繁育过程简化为一种卡牌游戏的模式。
+每一只猫都是一张独立的卡牌。
+抽牌就是每日新出现的流浪猫，可以选择收养或者不收养。
+需要有充足的食物供养牌堆中因为繁殖而数量日益增长的牌。同时牌的存在寿命存在上限（25~45天不等，与属性相关，具体机制需要设计），死亡的牌移入墓地，可以查看相关信息，但是不再参与繁育，不再消耗食物，不再占用空间。
+繁殖槽，通过放入两张牌来繁殖下一代牌
+送出牌来换取资源升级繁殖相关设施等等
+
+原游戏中有一个遗传图谱，点击卡牌即可展示对应的遗传谱系，能够查看从最初的祖先到其自身，需要保留此功能。
+
+下面是一些游戏原版繁殖机制的详细细节：（这里不考虑复杂的变异，仅保留近期繁殖这一惩罚机制）
+Mewgenics breeding overview: // From analysis of glaiel::CatData::breed
+    1) All furniture effects are calculated.
+        * Most of these are unused, presumably due to simplified stats during development.
+    2) Stats are inherited. 
+        * For each stat, either the mom or dad's is taken.
+        * There is a (1.0 + 0.01*Stimulation) / (2.0 + 0.01*Stimulation) chance of the better of the two stats being inherited.
+        * This means stimulation is surprisingly weak:
+            * At 0 stimulation, it is a 50/50.
+            * At 25 stimulation, there is a 5/9 chance of the better stat being inherited.
+            * At 50 stimulation, there is a 3/5 chance of the better stat being inherited.
+    3) Apply passives due to Skill Share+ (which guarantees a cat's other passive is passed down when breeding).
+    4) Spells are inherited.
+        * There is a 0.2+0.025*Stimulation chance of inheriting a spell from a cat's parents.
+            * Thus, at 0 stimulation, there is a 20% chance, and at 32+, inheritance is guaranteed.
+            * Ordinarily, there is a 50/50 chance of taking a random spell from the mom or dad.
+            * However, there is a 0.01*Stimulation chance of attempting to favor a parent with class spells.
+                * If this happens, then the game checks if only one of the parents has any class spells.
+                * If it does, the chance of choosing the other parent is set to 0.
+            * Once a parent to inherit from is chosen, one of that parent's spells is inherited at random.
+        * There is a 0.02+0.005*Stimulation chance of inheriting a second spell from a cat's parents.
+            * If this check passes, the second spell is selected the same way as the first.
+    5) A passive is inherited.
+        * There is a 0.05+0.01*Stimulation chance of inheriting a passive from a cat's parents.
+            * Thus at 0 stimulation, there is a 5% chance. At 95+, inheritance is guaranteed.
+            * Ordinarily, there is a 50/50 chance of taking a random passive from the mom or dad.
+            * However, there is a 0.01*Stimulation chance of attempting to favor taking a passive from a parent with class passives.
+                * This used to be bugged (preferred class actives), but as fixed in the 2026/02/20 patch.
+                * This works the same way as spell inheritance, where if only one parent has class spells, the other parent is never selected.
+            * Once a parent to inherit from is chosen, one of that parent's passives is inherited at random.
+                * SkillShare is excluded from inheritance.
+    6) Disorders are inherited.
+        * There is a flat 15% chance of inheriting a random disorder from a cat's mom, and 15% of inheriting a random disorder from a cat's dad.
+        * This is unaffected by any furniture stat.
+    7) If fewer than 2 disorders were inherited, the cat rolls to receive a birth defect disorder.
+        * There is a 0.02 + 0.4 * (inbreeding_coefficient - 0.2) chance of receiving a disorder as a birth defect.
+            * Technically, min(max(inbreeding_coefficient - 0.2, 0.0), 1.0) is multiplied by 0.4.
+        * Thus, all cats with fewer than 2 inherited disorders have a 2% chance of getting one as a birth defect; inbreeding scales linearly once the coefficient gets above a threshold.
+    8) The cat rolls to decide if it should receive birth defect parts later.
+        * If rand() < (1.5*inbreeding_coefficient) and inbreeding_coefficient is >0.05, then a cat will receive birth defect parts later in the process.
+    9) A cat's parts are inherited (note: mutations are just specific part variants).
+        * There is an 80% chance that all parts are inherited. 
+            * Otherwise, a random part-set (i.e. both legs, both eyebrows, the head, etc) is selected to not be inherited, and will be randomly assigned.
+        * For each inherited part, either the mom's part or the dad's part is taken.
+        * This works like stat inheritance for preferring mutations.
+            * If only one of the two parents' parts is mutated, it is preferred with a (1.0 + 0.01*Stimulation) / (2.0 + 0.01*Stimulation) chance.
+            * Otherwise, it's a straight 50/50.
+    10) Parts are symmetrized.
+        * For parts with a left/right which must be the same, there is a 50/50 chance of replacing the left with the right or vice-versa.
+    11) ...something is inherited.
+        * I am not sure what this is. There is a 98% chance of inheriting it from the parents, with an even 50/50 split.
+    12) Voice is inherited.
+        * I haven't fully worked out what this is doing, but it seems like a 2% chance of rerolling for a new voice, and a 98% chance of somehow inheriting voice from parents.
+        * Note that this may be inaccurate.
+    13) If additional birth defects were rolled in step 8, they are now applied.
+        * If a cat's inbreeding coefficient is <= 0.9, it will perform one pass to apply birth defects.
+        * Otherwise, it will perform two passes to apply birth defects.
